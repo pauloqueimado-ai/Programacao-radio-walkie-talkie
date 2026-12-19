@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-PT">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#122b38"><title>Programação Rádios USB</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><div class="logo">▥</div><div><h1>Programação Rádios USB</h1><p>Baofeng VHF / UHF</p></div></div><div id="connected" class="connection"><span></span> Desligado</div></header>
+<main>
+<section class="hero"><div><h2>As tuas memórias, onde precisares.</h2><p>Importa canais CHIRP, configura o perfil e liga o rádio por USB.</p></div><div class="tag">WEB · v0.1.0</div></section>
+<div class="layout">
+<aside>
+<section class="panel"><div class="sectionhead"><h2>Ligação USB</h2><span id="api" class="pill">A verificar</span></div>
+<label for="family">Modelo do rádio</label><select id="family"></select><p class="hint" id="driver"></p>
+<label for="method">Transporte</label><select id="method"><option value="usb">WebUSB · Android / OTG</option><option value="serial">Web Serial · computador</option></select>
+<div class="actions"><button id="connect" class="primary">Ligar cabo USB</button><button id="disconnect" disabled>Desligar</button></div><p id="cablestatus" class="hint">Liga o cabo de programação ao adaptador USB-C OTG.</p>
+<div class="actions"><button id="read" disabled>Ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><progress id="progress" max="96" value="0" hidden></progress>
+<div class="notice" id="radioNotice">A leitura UV-5R é experimental; a captura BIN é parcial. A escrita física está bloqueada até validação real do protocolo.</div>
+</section>
+<section class="panel"><h2>Projeto local</h2><label for="zone">Ficheiro / zona</label><select id="zone"></select><div class="actions"><button id="newdoc">Nova lista</button><button id="import" class="primary">Importar CSV / ZIP</button><input id="files" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div><button id="export" class="wide">Descarregar CSV</button><p class="hint">Os dados ficam no navegador. Nenhuma lista é enviada ao servidor.</p></section>
+</aside>
+<section class="panel tablepanel"><div class="sectionhead"><div><h2>Memórias</h2><p id="count" class="hint">0 canais</p></div><button id="add" class="primary">+ Novo canal</button></div>
+<div class="stats"><div><span>Total</span><strong id="total">0</strong></div><div><span>RX exclusivo</span><strong id="rx">0</strong></div><div><span>TX configurado*</span><strong id="tx">0</strong></div></div>
+<div class="toolbar"><input id="search" type="search" placeholder="Pesquisar nome, canal ou frequência" aria-label="Pesquisar canais"><button id="validate">Validar</button><button id="compare">Comparar com leitura</button></div>
+<div id="validation" role="status" hidden></div><div class="tablewrap"><table><thead><tr><th>Ch.</th><th>Nome</th><th>MHz</th><th>Duplex</th><th>Modo</th><th></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty"><div class="emptyicon">⇄</div><h3>Importa uma lista de canais</h3><p>Utiliza um CSV do CHIRP ou o pacote ZIP das nossas zonas de Portugal.</p><button id="demo">Carregar exemplo RX</button></div></div>
+<small>* TX configurado no ficheiro não significa que a emissão esteja autorizada.</small>
+</section>
+</div>
+<section class="panel logpanel"><div class="sectionhead"><h2>Diagnóstico</h2><button id="clearlog">Limpar</button></div><pre id="log" aria-live="polite">Pronto. Nenhum rádio foi programado.</pre></section>
+</main>
+<footer>Programação Rádios USB · aplicação independente · compatibilidade CSV CHIRP</footer>
+<dialog id="editdialog"><form id="editform" method="dialog"><div class="sectionhead"><h2 id="editTitle">Editar memória</h2><button id="closeEdit" type="button" aria-label="Fechar">×</button></div><div id="fields" class="fields"></div><div class="actions"><button type="button" id="remove" class="danger">Eliminar canal</button><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Guardar</button></div></form></dialog>
+<script type="module" src="app.mjs"></script>
+</body></html>
