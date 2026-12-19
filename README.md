@@ -1,6 +1,6 @@
 # Programação Rádios USB
 
-Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.0 experimental.
+Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.1 experimental.
 
 ## Publicação GitHub Pages
 

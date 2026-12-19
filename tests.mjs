@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters} from './radio.mjs';
+import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters} from './radio-v021.mjs';
 test('CSV com aspas, acentos e múltiplas linhas preserva conteúdo',()=>{
  const d=parseCSV('\uFEFFLocation,Name,Frequency,Comment\r\n0,"Chamusca, A",145.50000,"Olá ""rádio""\nLinha 2"\r\n');
  assert.equal(d.rows[0].Comment,'Olá "rádio"\nLinha 2');assert.deepEqual(parseCSV(csv(d)),d);

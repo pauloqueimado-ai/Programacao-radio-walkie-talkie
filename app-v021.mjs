@@ -1,4 +1,4 @@
-import {HEAD,families,parseCSV,csv,emptyDoc,addRow,validate,readZip,cloneRead,decode,diff,UsbTransport,SerialTransport,USB_IDS,describeUsb,usbRoute} from './radio.mjs';
+import {HEAD,families,parseCSV,csv,emptyDoc,addRow,validate,readZip,cloneRead,decode,diff,UsbTransport,SerialTransport,USB_IDS,describeUsb,usbRoute} from './radio-v021.mjs';
 const $=id=>document.getElementById(id);
 let documents=[{name:'Nova lista',doc:emptyDoc()}],index=0,transport=null,radioBackup=null,radioDoc=null,busy=false,edit=null,activeHint=null;
 function log(s){let t=new Date().toLocaleTimeString('pt-PT');$('log').textContent+= '\n'+t+'  '+s;$('log').scrollTop=$('log').scrollHeight;}
