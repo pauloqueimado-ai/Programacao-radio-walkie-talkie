@@ -1,6 +1,6 @@
 # Programação Rádios USB
 
-Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.1.0 experimental.
+Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.0 experimental.
 
 ## Publicação GitHub Pages
 
@@ -15,7 +15,9 @@ O editor e o diagnóstico são independentes de ligação à internet depois de 
 - Importação de CSV com cabeçalhos CHIRP e ZIP contendo vários CSV; cada ficheiro é uma zona local.
 - Edição de campos, criação de listas, filtro, validação estrutural e exportação CSV.
 - Dados locais no armazenamento do navegador. Exportar regularmente para preservar cópias.
-- Diagnóstico WebUSB no Chrome Android, com cabo de programação e adaptador USB-C OTG; Web Serial no Chrome de computador.
+- Interface exclusivamente USB em Android e computador. O navegador deteta os dispositivos USB previamente autorizados; no primeiro acesso o utilizador tem de escolher/autorizar o cabo. Não existe seleção de cabo série convencional. Internamente, em computador, o navegador pode utilizar o driver USB-série (Web Serial com filtros VID USB) para conversores FTDI, CP210x, CH34x ou PL2303; o modo USB direto (WebUSB) é utilizado em Android e está disponível como alternativa no computador.
+- A identificação automática apresenta o chipset e, quando disponíveis, os nomes anunciados pelo USB. Estes nomes identificam o dispositivo conectado, muitas vezes apenas o cabo, pelo que são apresentados como informação não confirmada. O modelo exato nunca é determinado apenas por VID/PID.
+- Quando o utilizador confirma que se trata de um UV-5R legado, a aplicação tenta automaticamente identificar o firmware e ler as memórias sem escrita. A resposta compatível identifica uma família, não necessariamente o modelo/variante exato. Se a deteção falhar ou for outro modelo, a aplicação mantém o estado não confirmado e permite selecionar o perfil para gestão CSV. Não são tentados protocolos desconhecidos. A captura BIN não é descarregada automaticamente.
 - Leitura experimental apenas do perfil UV-5R legado, com protocolo de clonagem a 9600 baud e confirmação de firmware. Guardar a captura parcial em BIN (não é uma imagem CHIRP integral), descodificar canais e comparar com um CSV.
 - Não existe rotina de escrita de memórias. O rádio recebe apenas os comandos de negociação/leitura quando solicitados. Não se garante compatibilidade física até realizar testes com equipamento real.
 
@@ -26,7 +28,7 @@ O editor e o diagnóstico são independentes de ligação à internet depois de 
 | UV-5R legado | Sim | Leitura experimental, não testada em rádio real |
 | UV-50, UV-82, UV-5RH, UV-17, UV-25, BF-F8HP, BF-888S e outros | Sim, estrutura comum | Driver específico pendente |
 | FTDI / CP210x / CDC | — | Driver WebUSB experimental, não validado em cabo real |
-| CH34x / PL2303 | — | Identificação USB; implementação pendente |
+| CH34x / PL2303 | — | Identificação USB; USB direto pendente, driver do sistema no computador experimental |
 
 A compatibilidade CHIRP com um modelo não implica que este programa tenha o mesmo driver. Um rádio VHF/UHF não passa a suportar CB27, DMR ou outros modos por importar um CSV. A validação estrutural não equivale a uma autorização de emissão. Verificar licença, banda e equipamento aplicáveis.
 

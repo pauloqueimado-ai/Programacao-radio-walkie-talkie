@@ -1,6 +1,6 @@
-import {HEAD,families,parseCSV,csv,emptyDoc,addRow,validate,readZip,cloneRead,decode,diff,UsbTransport,SerialTransport,USB_IDS} from './radio.mjs';
+import {HEAD,families,parseCSV,csv,emptyDoc,addRow,validate,readZip,cloneRead,decode,diff,UsbTransport,SerialTransport,USB_IDS,describeUsb,usbRoute} from './radio.mjs';
 const $=id=>document.getElementById(id);
-let documents=[{name:'Nova lista',doc:emptyDoc()}],index=0,transport=null,radioBackup=null,radioDoc=null,busy=false,edit=null;
+let documents=[{name:'Nova lista',doc:emptyDoc()}],index=0,transport=null,radioBackup=null,radioDoc=null,busy=false,edit=null,activeHint=null;
 function log(s){let t=new Date().toLocaleTimeString('pt-PT');$('log').textContent+= '\n'+t+'  '+s;$('log').scrollTop=$('log').scrollHeight;}
 const doc=()=>documents[index].doc;
 function status(s,on=false){$('connected').classList.toggle('on',on);$('connected').replaceChildren(document.createElement('span'),document.createTextNode(' '+s));}
@@ -8,15 +8,37 @@ function msg(s,err=false){$('validation').hidden=false;$('validation').className
 function saveLocal(){try{localStorage.setItem('radios-usb-v1',JSON.stringify({documents,index}));}catch(e){log('Não foi possível guardar automaticamente: '+e.message);}}
 try{let stored=JSON.parse(localStorage.getItem('radios-usb-v1')||'null');if(stored?.documents?.length&&stored.documents.every(x=>Array.isArray(x.doc?.rows)&&Array.isArray(x.doc?.header))){documents=stored.documents;index=Math.max(0,Math.min(Number(stored.index)||0,documents.length-1));}}catch{}
 function option(select,text,value){let o=document.createElement('option');o.textContent=text;o.value=value;select.append(o);}
-families.forEach((s,i)=>option($('family'),s,i));
+option($('family'),'Deteção automática','auto');families.forEach((s,i)=>option($('family'),s,i));
 function refreshZones(){ $('zone').replaceChildren();documents.forEach((d,i)=>option($('zone'),d.name,i));$('zone').value=index;render();}
 function render(){
  let q=$('search').value.toLowerCase(),rows=doc().rows,shown=rows.filter(r=>[r.Location,r.Name,r.Frequency,r.Comment].join(' ').toLowerCase().includes(q));
  $('rows').replaceChildren();for(const r of shown){let tr=document.createElement('tr');for(const [v,c] of [[r.Location,''],[r.Name||'—','name'],[r.Frequency,''],[r.Duplex==='off'?'Só RX':r.Duplex||'Simplex',''],[r.Mode||'—','']]){let td=document.createElement('td');td.textContent=v??'';td.className=c;tr.append(td);}let td=document.createElement('td'),btn=document.createElement('button');btn.textContent='Editar';btn.addEventListener('click',()=>editRow(r,false));td.append(btn);tr.append(td);$('rows').append(tr);}
  $('empty').hidden=rows.length>0;$('count').textContent=shown.length+' de '+rows.length+' canais';$('total').textContent=rows.length;$('rx').textContent=rows.filter(r=>r.Duplex==='off').length;$('tx').textContent=rows.filter(r=>r.Duplex!=='off').length;saveLocal();
 }
-function capabilities(){let method=$('method').value,avail=method==='usb'?!!navigator.usb:!!navigator.serial;$('api').textContent=avail?'Disponível':'Indisponível';$('connect').disabled=busy||!!transport||!avail;$('disconnect').disabled=busy||!transport;$('read').disabled=busy||!transport||$('family').value!=='0';$('backup').disabled=!radioBackup||busy;$('driver').textContent=$('family').value==='0'?'Leitura experimental · firmware UV-5R legado':'Gestão CSV · driver de rádio ainda pendente';$('family').disabled=busy;$('method').disabled=busy||!!transport;if(!avail&&!transport)$('cablestatus').textContent='Este método não está disponível. Experimenta Chrome Android (WebUSB) ou Chrome no computador (Web Serial).';}
-$('family').onchange=capabilities;$('method').onchange=capabilities;
+function identity(title,detail){$('radioIdentity').textContent=title;$('identityDetail').textContent=detail;}
+function capabilities(){
+ const avail=!!(navigator.usb||navigator.serial);
+ $('api').textContent=avail?'Disponível':'Indisponível';
+ $('connect').disabled=busy||!!transport||!avail;
+ $('alternate').hidden=!(navigator.usb&&navigator.serial);$('alternate').disabled=busy||!!transport;
+ $('disconnect').disabled=busy||!transport;
+ $('read').disabled=busy||!transport||!['auto','0'].includes($('family').value);
+ $('backup').disabled=!radioBackup||busy;
+ $('driver').textContent=$('family').value==='auto'?'Identificação a partir do USB e, após confirmação de compatibilidade, do firmware.':$('family').value==='0'?'Leitura experimental · firmware UV-5R legado':'Gestão CSV · driver de rádio ainda pendente';
+ $('family').disabled=busy;
+ if(!avail&&!transport)$('cablestatus').textContent='USB indisponível neste navegador. Abre a página HTTPS no Chrome Android ou Chrome/Edge no computador.';
+}
+$('family').onchange=capabilities;
+async function scanUsb(){
+ if(busy||transport)return;
+ let devices=[];
+ try{if(navigator.usb)devices.push(...await navigator.usb.getDevices());}catch{}
+ try{if(navigator.serial)devices.push(...(await navigator.serial.getPorts()).filter(p=>USB_IDS[p.getInfo().usbVendorId]));}catch{}
+ if(busy||transport)return;
+ const known=[...new Set(devices.map(x=>describeUsb(x).summary))];
+ if(known.length){$('cablestatus').textContent='USB detetado (acesso já autorizado): '+known.join(' | ')+'. Carrega em Ligar / detetar USB para identificar o rádio.';}
+ else if(navigator.usb||navigator.serial)$('cablestatus').textContent='Liga o cabo USB e carrega em Ligar / detetar USB. O navegador pode pedir autorização.';
+}
 $('zone').onchange=()=>{index=Number($('zone').value);$('validation').hidden=true;render();};$('search').oninput=render;
 $('import').onclick=()=>$('files').click();
 $('files').onchange=async()=>{try{let pending=[];for(let f of $('files').files){if(f.size>5e6)throw Error('Ficheiro excede limite de 5 MB');if(/\.zip$/i.test(f.name)){let entries=await readZip(await f.arrayBuffer());pending.push(...entries);}else{pending.push({name:f.name,doc:parseCSV(await f.text())});}}if(pending.length){documents.push(...pending);index=documents.length-1;log(pending.length+' ficheiro(s) importado(s)');refreshZones();}}catch(e){msg('Importação interrompida: '+e.message,true);log(e.message);}finally{$('files').value='';}};
@@ -31,10 +53,50 @@ $('remove').onclick=()=>{if(edit&&!edit.isNew&&confirm('Eliminar este canal da l
 $('editform').onsubmit=e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target).entries());for(const h of Object.keys(data))if(!doc().header.includes(h))doc().header.push(h);if(edit.isNew)doc().rows.push(data);else Object.assign(edit.r,data);$('editdialog').close();render();};
 $('validate').onclick=()=>{let issues=validate(doc(),$('family').value==='0');msg(issues.length?issues.join('\n'):'Validação estrutural concluída. A conformidade de emissão requer verificação independente.',!!issues.length);log(issues.length+' problema(s) na lista.');};
 $('compare').onclick=()=>{if(!radioDoc){msg('Lê primeiro um rádio UV-5R compatível.',true);return;}let changes=diff(radioDoc,doc());let changed=changes.filter(x=>x.status!=='Igual');msg(changed.length+' memórias novas ou alteradas. Nenhuma alteração enviada ao rádio.\n'+changed.slice(0,30).map(x=>x.location+' '+x.name+' '+x.frequency+' MHz • '+x.status+' ('+x.changes.join(', ')+')').join('\n'));};
-$('connect').onclick=async()=>{busy=true;capabilities();try{let method=$('method').value,t=await(method==='usb'?UsbTransport.choose():SerialTransport.choose());if(t.dev)log('USB: '+(USB_IDS[t.dev.vendorId]||'CDC')+' '+t.dev.vendorId.toString(16)+':'+t.dev.productId.toString(16));await t.open();transport=t;status('Cabo ligado',true);$('cablestatus').textContent='Ligação série aberta a 9600 baud; modelo do rádio ainda não identificado.';log('Cabo ligado. Não foi enviado comando de clonagem.');}catch(e){$('cablestatus').textContent=e.message;log('Ligação: '+e.message);}finally{busy=false;capabilities();}};
-$('disconnect').onclick=async()=>{busy=true;capabilities();try{await transport?.close();}finally{transport=null;busy=false;status('Desligado');$('cablestatus').textContent='Cabo desligado.';capabilities();log('Ligação encerrada.');}};
-$('read').onclick=async()=>{if(!transport||$('family').value!=='0'||busy)return;if(!confirm('Confirmas que o rádio é UV-5R legado e está ligado? A leitura é experimental. Não será enviada qualquer escrita de memória.'))return;busy=true;capabilities();$('progress').hidden=false;$('progress').value=0;try{let b=await cloneRead(transport,(n,total)=>{$('progress').value=n;$('progress').max=total;});let raw=new Uint8Array(b.identity.length+b.image.length);raw.set(b.identity);raw.set(b.image,b.identity.length);radioBackup=raw;download('radio-backup-'+Date.now()+'.bin',raw,'application/octet-stream');radioDoc=decode(b);documents.push({name:'Leitura UV-5R '+b.firmware,doc:structuredClone(radioDoc)});index=documents.length-1;refreshZones();log('Leitura concluída • '+radioDoc.rows.length+' canais • '+b.firmware);}catch(e){log('Leitura interrompida: '+e.message);msg(e.message,true);}finally{await transport?.close();transport=null;busy=false;$('progress').hidden=true;status('Desligado');$('cablestatus').textContent='Sessão concluída. Reinicia o rádio antes de nova leitura.';capabilities();}};
+async function connectUsb(alternate=false){
+ if(busy||transport)return;busy=true;capabilities();activeHint=null;if($('family').value==='0')$('family').value='auto';identity('Por identificar','A aguardar informação do dispositivo USB.');
+ let canProbe=false;
+ try{
+  const route=usbRoute(navigator,alternate);if(!route)throw Error('USB indisponível');
+  const t=await(route==='direct'?UsbTransport.choose():SerialTransport.choose());
+  const desc=describeUsb(t.dev||t.port);activeHint=desc.hint;
+  $('cablestatus').textContent='USB selecionado: '+desc.summary;
+  log('USB: '+desc.summary);
+  if(activeHint)identity(activeHint.brand+' '+activeHint.model,'Nome anunciado pelo dispositivo USB; não é uma confirmação do modelo do rádio.');
+  else identity('Modelo por identificar','O USB identifica o cabo/conversor, não o rádio. É necessária uma resposta do rádio.');
+  await t.open();transport=t;status('USB ligado',true);
+  log('USB ligado. Nenhuma escrita de memória.');
+  canProbe=['auto','0'].includes($('family').value)&&(!activeHint||activeHint.model==='UV-5R');
+ }catch(e){$('cablestatus').textContent=e.message;log('Ligação USB: '+e.message);status('Desligado');}
+ finally{busy=false;capabilities();}
+ if(canProbe)await readRadio();
+}
+$('connect').onclick=()=>connectUsb(false);
+$('alternate').onclick=()=>connectUsb(true);
+$('disconnect').onclick=async()=>{busy=true;capabilities();try{await transport?.close();}finally{transport=null;busy=false;status('Desligado');identity('Por identificar','Sessão USB encerrada.');$('cablestatus').textContent='Cabo desligado.';capabilities();log('Ligação encerrada.');}};
+async function readRadio(){
+ if(!transport||!['auto','0'].includes($('family').value)||busy)return;
+ if(!confirm('A identificação automática disponível é experimental para Baofeng UV-5R legado. Confirmas que o rádio pertence a esta família? Não será enviada qualquer escrita de memória. Se for outro modelo, cancela.')){identity(activeHint?activeHint.brand+' '+activeHint.model:'Modelo por identificar','Sem confirmação do protocolo; não foram enviados comandos de clonagem.');return;}
+ busy=true;capabilities();$('progress').hidden=false;$('progress').value=0;
+ const t=transport;let recognized=false,success=false;
+ try{
+  const b=await cloneRead(t,(n,total)=>{$('progress').value=n;$('progress').max=total;},info=>{recognized=true;identity(info.brand+' · '+info.model,'Firmware '+info.firmware+' · família detetada; variante/modelo exato não confirmado.');$('family').value='0';log('Identificação por firmware: '+info.firmware);});
+  let raw=new Uint8Array(b.identity.length+b.image.length);raw.set(b.identity);raw.set(b.image,b.identity.length);radioBackup=raw;
+  radioDoc=decode(b);documents.push({name:'Leitura UV-5R '+b.firmware,doc:structuredClone(radioDoc)});index=documents.length-1;refreshZones();
+  log('Leitura concluída • '+radioDoc.rows.length+' canais • '+b.firmware);success=true;
+ }catch(e){if(!recognized)identity('Rádio não confirmado','A identificação falhou. Não foi atribuído um modelo por aproximação.');log('Leitura interrompida: '+e.message);msg(e.message,true);}
+ finally{await t.close();if(transport===t)transport=null;busy=false;$('progress').hidden=true;status('Sessão encerrada');$('cablestatus').textContent=success?'Leitura concluída. Descarrega o CSV ou guarda a captura BIN. Reinicia o rádio antes de nova sessão.':'Sessão interrompida. Reinicia o rádio antes de nova tentativa.';capabilities();}
+}
+$('read').onclick=readRadio;
 $('backup').onclick=()=>{if(radioBackup)download('radio-backup.bin',radioBackup,'application/octet-stream');};
 $('clearlog').onclick=()=>$('log').textContent='Diagnóstico limpo.';
-navigator.usb?.addEventListener('disconnect',async e=>{if(transport?.dev===e.device){await transport.close();transport=null;status('Desligado');capabilities();log('Cabo removido.');}});
-refreshZones();capabilities();
+async function onDisconnect(e){
+ const active=transport;
+ if(active&&(active.dev===e.device||active.port===e.target||active.port===e.port)){await active.close();if(transport===active)transport=null;status('Desligado');identity('Por identificar','Dispositivo USB removido.');capabilities();log('Cabo USB removido.');}
+ await scanUsb();
+}
+navigator.usb?.addEventListener('connect',scanUsb);
+navigator.usb?.addEventListener('disconnect',onDisconnect);
+navigator.serial?.addEventListener('connect',scanUsb);
+navigator.serial?.addEventListener('disconnect',onDisconnect);
+refreshZones();capabilities();scanUsb();

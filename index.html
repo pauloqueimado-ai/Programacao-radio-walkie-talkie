@@ -4,15 +4,17 @@
 <body>
 <header><div class="brand"><div class="logo">▥</div><div><h1>Programação Rádios USB</h1><p>Baofeng VHF / UHF</p></div></div><div id="connected" class="connection"><span></span> Desligado</div></header>
 <main>
-<section class="hero"><div><h2>As tuas memórias, onde precisares.</h2><p>Importa canais CHIRP, configura o perfil e liga o rádio por USB.</p></div><div class="tag">WEB · v0.1.0</div></section>
+<section class="hero"><div><h2>As tuas memórias, onde precisares.</h2><p>Importa canais CHIRP e liga o rádio por USB.</p></div><div class="tag">WEB · v0.2.0</div></section>
 <div class="layout">
 <aside>
 <section class="panel"><div class="sectionhead"><h2>Ligação USB</h2><span id="api" class="pill">A verificar</span></div>
-<label for="family">Modelo do rádio</label><select id="family"></select><p class="hint" id="driver"></p>
-<label for="method">Transporte</label><select id="method"><option value="usb">WebUSB · Android / OTG</option><option value="serial">Web Serial · computador</option></select>
-<div class="actions"><button id="connect" class="primary">Ligar cabo USB</button><button id="disconnect" disabled>Desligar</button></div><p id="cablestatus" class="hint">Liga o cabo de programação ao adaptador USB-C OTG.</p>
-<div class="actions"><button id="read" disabled>Ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><progress id="progress" max="96" value="0" hidden></progress>
-<div class="notice" id="radioNotice">A leitura UV-5R é experimental; a captura BIN é parcial. A escrita física está bloqueada até validação real do protocolo.</div>
+<div class="actions"><button id="connect" class="primary">Ligar / detetar USB</button><button id="disconnect" disabled>Desligar</button></div>
+<button id="alternate" class="wide" hidden>Tentar outra ligação USB</button>
+<p id="cablestatus" class="hint" role="status">Liga o cabo USB de programação ao telemóvel ou computador.</p>
+<div class="identity" aria-live="polite"><span>Identificação do rádio</span><strong id="radioIdentity">Por identificar</strong><small id="identityDetail">O cabo USB pode não revelar a marca e o modelo do rádio.</small></div>
+<label for="family">Perfil (apenas se necessário)</label><select id="family"></select><p class="hint" id="driver"></p>
+<div class="actions"><button id="read" disabled>Identificar / ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><progress id="progress" max="96" value="0" hidden></progress>
+<div class="notice" id="radioNotice">Identificação automática limitada ao protocolo UV-5R legado; o modelo exato pode exigir confirmação. A captura BIN é parcial. A escrita física está bloqueada até validação real do protocolo.</div>
 </section>
 <section class="panel"><h2>Projeto local</h2><label for="zone">Ficheiro / zona</label><select id="zone"></select><div class="actions"><button id="newdoc">Nova lista</button><button id="import" class="primary">Importar CSV / ZIP</button><input id="files" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div><button id="export" class="wide">Descarregar CSV</button><p class="hint">Os dados ficam no navegador. Nenhuma lista é enviada ao servidor.</p></section>
 </aside>

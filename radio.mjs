@@ -28,11 +28,12 @@ export class ByteQueue {
  async receive(n){const due=Date.now()+2400;while(this.buf.length<n){if(Date.now()>due)throw Error('Tempo de resposta excedido');const x=await this.t.receive(Math.max(1,due-Date.now()));if(x.length>65536)throw Error('Resposta demasiado grande');this.buf.push(...x);}return b(...this.buf.splice(0,n));}
  async ack(){if(!eq(await this.receive(1),b(6)))throw Error('ACK inválido');}
 }
-export async function cloneRead(transport,onProgress=()=>{}){
+export async function cloneRead(transport,onProgress=()=>{},onIdentify=()=>{}){
  const q=new ByteQueue(transport);for(const v of b(0x50,0xBB,0xFF,0x20,0x12,0x07,0x25)){await q.send(b(v));await sleep(10);}await q.ack();await q.send(b(2));const identity=await q.receive(8);if(identity[0]!==0xAA||identity[7]!==0xDD)throw Error('Identificação desconhecida');await q.send(b(6));await q.ack();
  const image=new Uint8Array(0x2000).fill(255);
  async function block(a){await q.send(b(0x53,a>>8,a&255,64));if(!eq(await q.receive(4),b(0x58,a>>8,a&255,64)))throw Error('Resposta inesperada no bloco 0x'+a.toString(16));const data=await q.receive(64);await q.send(b(6));await q.ack();image.set(data,a);}
  for(let a=0x1EC0;a<0x2000;a+=64)await block(a);let firmware=new TextDecoder().decode(image.slice(0x1EF0,0x1EFE)).replace(/[^\x20-\x7e]/g,'');if(!/(BFB|BFS|N5R-2)/.test(firmware))throw Error('Firmware não confirmado: '+firmware);
+ onIdentify({brand:'Baofeng (família compatível)',model:'Família UV-5R legado',firmware,confidence:'family',exact:false});
  for(let a=0;a<0x1800;a+=64){await block(a);onProgress(a/64+1,96);}
  return {identity,image,firmware};
 }
@@ -51,11 +52,30 @@ export function diff(current,planned){
  return planned.rows.map(r=>{const old=map.get(String(Number(r.Location)));const changes=old?cols.filter(c=>String(old[c]??'')!==String(r[c]??'')):cols;return {location:r.Location,name:r.Name,frequency:r.Frequency,status:!old?'Nova':changes.length?'Alterar':'Igual',changes};});
 }
 export const USB_IDS={0x0403:'FTDI',0x10c4:'CP210x',0x1a86:'CH34x',0x067b:'PL2303'};
+// VID/PID identify the USB device or bridge, not necessarily the radio.
+export const usbFilters=()=>Object.keys(USB_IDS).map(v=>({usbVendorId:Number(v)}));
+export function describeUsb(device){
+ const info=typeof device.getInfo==='function'?device.getInfo():device;
+ const vendorId=info.usbVendorId??info.vendorId,productId=info.usbProductId??info.productId;
+ const manufacturer=String(info.manufacturerName??''),product=String(info.productName??'');
+ const bridge=USB_IDS[vendorId]||'USB';
+ const hex=v=>Number.isInteger(v)?v.toString(16).padStart(4,'0'):'????';
+ const label=[manufacturer,product].filter(Boolean).join(' · ');
+ // Cables can advertise a radio model in their product name; retain the
+ // descriptor as a hint only, never treat it as verified radio identity.
+ const explicit=/\b(?:BAOFENG|POFUNG)\b/i.test(label);
+ const match=explicit&&label.match(/\b(UV-5RH|UV-5R\+|UV-50|UV-5R|UV-82HP|UV-82|UV-17(?: PRO)?|UV-25|BF-F8HP|BF-888S|UV-9R|5RM|AR-5RM)(?=$|[^A-Z0-9+])/i);
+ return {bridge,vid:vendorId,pid:productId,label,summary:bridge+' · '+hex(vendorId)+':'+hex(productId)+(label?' · '+label:''),hint:match?{brand:'Baofeng/Pofung',model:match[1].toUpperCase(),confidence:'descriptor',exact:false}:null};
+}
+export function usbRoute(api,alternate=false){
+ const route=api.serial?'driver':api.usb?'direct':null;
+ return alternate&&api.usb&&api.serial?(route==='driver'?'direct':'driver'):route;
+}
 export class UsbTransport{
  constructor(dev){this.dev=dev;}
  static async choose(){if(!navigator.usb)throw Error('WebUSB indisponível neste navegador');return new UsbTransport(await navigator.usb.requestDevice({filters:Object.keys(USB_IDS).map(v=>({vendorId:Number(v)})).concat([{classCode:2}])}));}
  async control(request,value,index,data,recipient='device'){let r=await this.dev.controlTransferOut({requestType:'vendor',recipient,request,value,index},data);if(r.status!=='ok')throw Error('Falha configuração USB');}
- async open(){const d=this.dev,kind=USB_IDS[d.vendorId];if(kind==='CH34x'||kind==='PL2303')throw Error(kind+' reconhecido; driver WebUSB ainda não validado. Usa FTDI/CP210x ou Web Serial no computador.');await d.open();try{if(!d.configuration)await d.selectConfiguration(1);const pair=d.configuration.interfaces.flatMap(i=>i.alternates.map(a=>({i,a}))).find(({a})=>a.endpoints.some(e=>e.direction==='in'&&e.type==='bulk')&&a.endpoints.some(e=>e.direction==='out'&&e.type==='bulk'));if(!pair)throw Error('Interface USB bulk indisponível');this.iface=pair.i.interfaceNumber;this.epIn=pair.a.endpoints.find(e=>e.direction==='in'&&e.type==='bulk');this.epOut=pair.a.endpoints.find(e=>e.direction==='out'&&e.type==='bulk');await d.claimInterface(this.iface);if(pair.a.alternateSetting!==pair.i.alternate.alternateSetting)await d.selectAlternateInterface(this.iface,pair.a.alternateSetting);
+ async open(){const d=this.dev,kind=USB_IDS[d.vendorId];if(kind==='CH34x'||kind==='PL2303')throw Error(kind+' reconhecido; driver WebUSB ainda não validado. Usa FTDI/CP210x no Android ou tenta a outra ligação USB no computador.');await d.open();try{if(!d.configuration)await d.selectConfiguration(1);const pair=d.configuration.interfaces.flatMap(i=>i.alternates.map(a=>({i,a}))).find(({a})=>a.endpoints.some(e=>e.direction==='in'&&e.type==='bulk')&&a.endpoints.some(e=>e.direction==='out'&&e.type==='bulk'));if(!pair)throw Error('Interface USB bulk indisponível');this.iface=pair.i.interfaceNumber;this.epIn=pair.a.endpoints.find(e=>e.direction==='in'&&e.type==='bulk');this.epOut=pair.a.endpoints.find(e=>e.direction==='out'&&e.type==='bulk');await d.claimInterface(this.iface);if(pair.a.alternateSetting!==pair.i.alternate.alternateSetting)await d.selectAlternateInterface(this.iface,pair.a.alternateSetting);
   if(kind==='FTDI'){let idx=this.iface+1;await this.control(0,0,idx);await this.control(3,0x4138,idx);await this.control(4,8,idx);await this.control(1,0x0303,idx);this.ftdi=true;}
   else if(kind==='CP210x'){await this.control(0,1,this.iface,undefined,'interface');const rate=new Uint8Array(4);new DataView(rate.buffer).setUint32(0,9600,true);await this.control(0x1e,0,this.iface,rate,'interface');await this.control(3,0x0800,this.iface,undefined,'interface');await this.control(7,0x0303,this.iface,undefined,'interface');}
   else{const ctrl=d.configuration.interfaces.find(i=>i.alternate.interfaceClass===2);if(!ctrl)throw Error('Dispositivo USB não suportado');this.ctrl=ctrl.interfaceNumber;if(this.ctrl!==this.iface)await d.claimInterface(this.ctrl);const rate=new Uint8Array(7);new DataView(rate.buffer).setUint32(0,9600,true);rate[6]=8;for(let [req,val,data] of [[0x20,0,rate],[0x22,3,undefined]]){let x=await d.controlTransferOut({requestType:'class',recipient:'interface',request:req,value:val,index:this.ctrl},data);if(x.status!=='ok')throw Error('Configuração CDC falhou');}}
@@ -66,7 +86,7 @@ export class UsbTransport{
 }
 export class SerialTransport{
  constructor(port){this.port=port;}
- static async choose(){return new SerialTransport(await navigator.serial.requestPort());}
+ static async choose(){const port=await navigator.serial.requestPort({filters:usbFilters()});const info=port.getInfo();if(!USB_IDS[info.usbVendorId])throw Error('Apenas cabos USB de programação reconhecidos são permitidos.');return new SerialTransport(port);}
  async open(){await this.port.open({baudRate:9600,dataBits:8,stopBits:1,parity:'none',flowControl:'none'});try{await this.port.setSignals({dataTerminalReady:true,requestToSend:true});}catch{}this.reader=this.port.readable.getReader();this.writer=this.port.writable.getWriter();}
  async send(data){await this.writer.write(data);}
  async receive(timeout){let timer;try{let r=await Promise.race([this.reader.read(),new Promise((_,r)=>timer=setTimeout(()=>r(Error('Tempo série excedido')),timeout))]);if(r.done)throw Error('Porta fechada');return r.value;}catch(e){await this.close();throw e;}finally{clearTimeout(timer);}}
