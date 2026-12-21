@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters,BF_A5,validateProfile,a5Candidates,a5RxList,inspectUsb} from './radio-v023.mjs';
+import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters,BF_A5,validateProfile,a5Candidates,a5RxList,inspectUsb} from './radio-v024.mjs';
 test('CSV com aspas, acentos e múltiplas linhas preserva conteúdo',()=>{
  const d=parseCSV('\uFEFFLocation,Name,Frequency,Comment\r\n0,"Chamusca, A",145.50000,"Olá ""rádio""\nLinha 2"\r\n');
  assert.equal(d.rows[0].Comment,'Olá "rádio"\nLinha 2');assert.deepEqual(parseCSV(csv(d)),d);
@@ -61,7 +61,7 @@ test('Android prefere WebUSB mesmo com Web Serial disponível',()=>{
 });
 test('Diagnóstico sem filtros apenas lê descritor e nunca abre USB',async()=>{
  const device={vendorId:0x1234,productId:0x5678,productName:'USB test',open(){throw Error('não abrir');},claimInterface(){throw Error('não reclamar');}};
- const api={usb:{async requestDevice(options){assert.deepEqual(options,{acceptAllDevices:true});return device;}}};
+ const api={usb:{async requestDevice(options){if(!Array.isArray(options.filters))throw new TypeError("Required member filters is undefined");assert.deepEqual(options,{filters:[]});return device;}}};
  const result=await inspectUsb(api);assert.equal(result.vid,0x1234);assert.match(result.summary,/1234:5678/);assert.equal(result.hint,null);
  await assert.rejects(inspectUsb({}));
 });
