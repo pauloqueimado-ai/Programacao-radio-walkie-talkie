@@ -1,6 +1,6 @@
 # Programação Rádios USB
 
-Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.3 experimental.
+Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.4 experimental.
 
 ## Publicação GitHub Pages
 
@@ -52,3 +52,7 @@ Perfil selecionável e guardado localmente; especificações de referência: htt
 ## Diagnóstico USB (v0.2.3)
 
 Android prefere WebUSB, mesmo quando Web Serial está disponível. O botão de diagnóstico abre um seletor sem filtros de VID/PID e mostra os descritores do dispositivo selecionado, sem abrir a ligação, configurar interfaces, escrever nem enviar comandos. Selecionar apenas o cabo de programação. Uma lista vazia não permite concluir a causa: verificar modo OTG, cabo de dados, permissões e compatibilidade WebUSB. O driver BF-A5 continua pendente.
+
+## Correção WebUSB (v0.2.4)
+
+O seletor de diagnóstico usa explicitamente `requestDevice({filters:[]})`, conforme o parâmetro WebUSB exigido pelo navegador Android. Mantém leitura exclusiva de descritores. Não foram efetuados testes físicos com o BF-A5.
