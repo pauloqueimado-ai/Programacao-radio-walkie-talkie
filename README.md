@@ -1,6 +1,6 @@
 # Programação Rádios USB
 
-Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.2 experimental.
+Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.3 experimental.
 
 ## Publicação GitHub Pages
 
@@ -48,3 +48,7 @@ Implementação própria, sem incorporar o código Python do CHIRP. A ligação 
 ## BF-A5 (v0.2.2)
 
 Perfil selecionável e guardado localmente; especificações de referência: https://www.baofengradio.co/product/BF-A5.html (16 canais, 400–470 MHz, FM analógica). A numeração 1–16 destina-se ao editor; o formato binário e a correspondência real das memórias não foram confirmados. O modelo não é considerado identificado por um descritor USB. A lista CSV compatível estruturalmente não garante importação pelo software do fabricante nem pelo CHIRP. O botão de extração copia até 16 canais FM/NFM na ordem de origem, renumera e desativa TX; o utilizador confirma exclusões e a origem permanece intacta. A exportação BF-A5 bloqueia listas fora do perfil. Nenhum comando de clonagem BF-A5 é enviado.
+
+## Diagnóstico USB (v0.2.3)
+
+Android prefere WebUSB, mesmo quando Web Serial está disponível. O botão de diagnóstico abre um seletor sem filtros de VID/PID e mostra os descritores do dispositivo selecionado, sem abrir a ligação, configurar interfaces, escrever nem enviar comandos. Selecionar apenas o cabo de programação. Uma lista vazia não permite concluir a causa: verificar modo OTG, cabo de dados, permissões e compatibilidade WebUSB. O driver BF-A5 continua pendente.
