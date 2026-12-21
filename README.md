@@ -1,6 +1,6 @@
 # Programação Rádios USB
 
-Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.4 experimental.
+Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.3.0 experimental.
 
 ## Publicação GitHub Pages
 
@@ -56,3 +56,11 @@ Android prefere WebUSB, mesmo quando Web Serial está disponível. O botão de d
 ## Correção WebUSB (v0.2.4)
 
 O seletor de diagnóstico usa explicitamente `requestDevice({filters:[]})`, conforme o parâmetro WebUSB exigido pelo navegador Android. Mantém leitura exclusiva de descritores. Não foram efetuados testes físicos com o BF-A5.
+
+## Fluxo simplificado (v0.3.0)
+
+1. Selecionar cabo USB (WebUSB no Android, Web Serial com filtros USB no computador). No Android, o seletor sem filtros disponibiliza os dispositivos que o navegador permite; apenas ler descritores. Não se abre o transporte durante a seleção.
+2. Escolher modelo manualmente. Nenhum protocolo é tentado por aproximação.
+3. Leitura experimental apenas UV-5R legado, após confirmação; abrem-se interfaces apenas nesse momento. Guardar a captura parcial BIN antes de alterações. Escrita explícita desativada em todos os modelos.
+4. CSV/ZIP continuam disponíveis sem rádio. É possível utilizar os CSV numa aplicação compatível externa (não existe integração direta com PocketCHIRP/CHIRP Engine).
+Referências: https://chirpmyradio.com/projects/chirp/wiki/Beginners_Guide e https://pocketchirp.com/support.html .
