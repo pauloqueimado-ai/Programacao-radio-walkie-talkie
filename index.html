@@ -5,13 +5,13 @@
 <header><div class="brand"><div class="logo">▥</div><div><h1>Programação Rádios USB</h1><p>Baofeng VHF / UHF</p></div></div><div id="connected" class="connection"><span></span> Desligado</div></header>
 <main>
 <section class="panel workflow">
-<div class="sectionhead"><div><h2>Programar rádio</h2><p class="hint">Seleciona o cabo e o modelo. Lê antes de escrever.</p></div><span class="version">v0.3.1</span></div>
+<div class="sectionhead"><div><h2>Programar rádio</h2><p class="hint">Seleciona o cabo e o modelo. Lê antes de escrever.</p></div><span class="version">v0.4.0</span></div>
 <div class="workflow-grid">
 <div class="step"><h3>1. Cabo USB</h3><span id="api" class="pill">A verificar</span><div class="actions"><button id="connect" class="primary">Selecionar cabo USB</button><button id="disconnect" disabled>Libertar</button></div><p id="cablestatus" class="hint" role="status">Liga o cabo USB de programação através de OTG.</p></div>
 <div class="step"><h3>2. Rádio</h3><label for="family">Modelo Baofeng</label><select id="family"></select><p class="hint" id="driver"></p><div class="identity" aria-live="polite"><strong id="radioIdentity">Por identificar</strong><small id="identityDetail">A identidade do rádio é independente do cabo.</small></div></div>
-<div class="step"><h3>3. Memória do rádio</h3><div class="actions"><button id="read" class="primary" disabled>Ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><button id="write" class="wide" disabled>Escrever no rádio</button><p id="readReason" class="hint" role="status"></p><progress id="progress" max="96" value="0" hidden></progress><small>Escrita física não implementada. A captura UV-5R é parcial.</small></div>
+<div class="step"><h3>3. Memória do rádio</h3><div class="actions"><button id="read" class="primary" disabled>Ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><button id="write" class="wide" disabled>Escrever no rádio</button><p id="readReason" class="hint" role="status"></p><progress id="progress" max="96" value="0" hidden></progress><small id="writeHelp"></small><small>A captura UV-5R é parcial; escrita só na família BF-888 após validação.</small></div>
 </div>
-<details class="advanced"><summary>Ajuda e ligação alternativa</summary><button id="alternate" class="wide" hidden>Tentar outra ligação USB</button><p id="usbReport" class="hint" role="status">O seletor principal encontra os dispositivos USB expostos pelo navegador. Seleciona apenas o cabo de programação.</p><p class="hint">Android: usa OTG e abre em Chrome. Fecha outras aplicações que possam estar a utilizar o cabo. Se a ligação não for reconhecida, prepara o CSV e utiliza uma aplicação de programação compatível, como PocketCHIRP, com o seu motor instalado. Não existe integração direta com o motor PocketCHIRP nesta webapp.</p></details>
+<details class="advanced"><summary>Diagnóstico USB e ligação alternativa</summary><div class="actions"><button id="direct">WebUSB (todos)</button><button id="filtered">WebUSB (cabos)</button><button id="serial">Web Serial (USB)</button><button id="diagnose">Verificar navegador</button><button id="testCable" disabled>Testar conversor</button></div><button id="alternate" class="wide" hidden>Tentar outra ligação USB</button><p id="usbReport" class="hint" role="status">O seletor principal encontra os dispositivos USB expostos pelo navegador. Seleciona apenas o cabo de programação.</p><p class="hint">Android: usa OTG, mantém o telemóvel desbloqueado e abre em Chrome. Liga primeiro apenas o cabo; se nenhum dispositivo aparecer em todas as opções, a página não consegue aceder ao hardware, mesmo com um driver correto. Fecha outras aplicações que possam estar a utilizar o cabo. Se a ligação não for reconhecida, prepara o CSV e utiliza uma aplicação de programação compatível, como PocketCHIRP, com o seu motor instalado. Não existe integração direta com o motor PocketCHIRP nesta webapp.</p></details>
 </section>
 <div class="layout">
 <aside>
@@ -24,9 +24,9 @@
 <small>* TX configurado no ficheiro não significa que a emissão esteja autorizada.</small>
 </section>
 </div>
-<details class="panel logpanel"><summary>Registo de diagnóstico</summary><div class="actions"><button id="clearlog">Limpar</button></div><pre id="log" aria-live="polite">Pronto. Nenhum rádio foi programado.</pre></details>
+<details class="panel logpanel"><summary>Registo de diagnóstico</summary><div class="actions"><button id="copyLog">Copiar</button><button id="downloadLog">Descarregar TXT</button><button id="clearlog">Limpar</button></div><pre id="log" aria-live="polite">Pronto. Nenhum rádio foi programado.</pre></details>
 </main>
 <footer>Programação Rádios USB · aplicação independente · compatibilidade CSV CHIRP</footer>
 <dialog id="editdialog"><form id="editform" method="dialog"><div class="sectionhead"><h2 id="editTitle">Editar memória</h2><button id="closeEdit" type="button" aria-label="Fechar">×</button></div><div id="fields" class="fields"></div><p id="editError" role="alert" style="color:#b42318;white-space:pre-line"></p><div class="actions"><button type="button" id="remove" class="danger">Eliminar canal</button><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Guardar</button></div></form></dialog>
-<script type="module" src="app-v031.mjs"></script>
+<script type="module" src="app-v040.mjs"></script>
 </body></html>
