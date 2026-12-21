@@ -64,3 +64,7 @@ O seletor de diagnóstico usa explicitamente `requestDevice({filters:[]})`, conf
 3. Leitura experimental apenas UV-5R legado, após confirmação; abrem-se interfaces apenas nesse momento. Guardar a captura parcial BIN antes de alterações. Escrita explícita desativada em todos os modelos.
 4. CSV/ZIP continuam disponíveis sem rádio. É possível utilizar os CSV numa aplicação compatível externa (não existe integração direta com PocketCHIRP/CHIRP Engine).
 Referências: https://chirpmyradio.com/projects/chirp/wiki/Beginners_Guide e https://pocketchirp.com/support.html .
+
+## BF-A5: teste de leitura pelo protocolo BF-888 (v0.3.1)
+
+A pedido do utilizador, o perfil BF-A5 oferece uma tentativa de leitura explícita baseada no protocolo BF-888/H777, uma hipótese de compatibilidade. Referência técnica: https://github.com/kk7ds/chirp/blob/master/chirp/drivers/h777.py . Implementação independente do protocolo, sem incorporar código Python. A negociação exige assinatura P3107 e ACKs válidos; apenas são enviados pedidos de leitura de 8 bytes, ACKs e saída do modo de programação. São capturados 992 bytes de memória do protocolo, além de 8 bytes de identificação no BIN. O mapa de 16 canais é interpretado experimentalmente; se a interpretação falhar, o BIN completo continua disponível. Não é uma confirmação do modelo comercial, nem uma garantia de compatibilidade ou restauro. Nenhuma escrita de memória é implementada. O suporte USB do cabo não mudou nesta versão. Sem ensaio físico.
