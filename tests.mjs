@@ -77,3 +77,40 @@ test('Cabo desconhecido ou CH340 sem driver direto fica identificado mas não pe
   const cable=await selectCable(api);assert.equal(cable.description.vid,id);assert.equal(canReadSelected(cable,'0'),false);
  }
 });
+
+import {read888,decode888,canReadSelected as canRead031} from './radio-v031.mjs';
+function fake888(signature='P3107ABC',badHeader=false){
+ const image=new Uint8Array(992).fill(255);
+ image.set([0x00,0x00,0x35,0x43,255,255,255,255,0xff,0xff,0x00,0x10,0x04,255,255,255],16);
+ const queue=[],sent=[];let stage=0,blocks=0;
+ return {image,sent,get blocks(){return blocks;},async send(b){
+  const a=[...b];sent.push(a);
+  if(stage===0){assert.deepEqual(a,[2]);stage++;return;}
+  if(stage===1){assert.equal(new TextDecoder().decode(b),'PROGRAM');queue.push(6);stage++;return;}
+  if(stage===2){assert.deepEqual(a,[2]);queue.push(...new TextEncoder().encode(signature));stage++;return;}
+  if(a.length===1&&a[0]===6){queue.push(6);return;}
+  if(a.length===1&&a[0]===0x45)return;
+  assert.equal(a.length,4);assert.equal(a[0],0x52);assert.equal(a[3],8);
+  const addr=a[1]*256+a[2];blocks++;queue.push(badHeader?0x58:0x57,a[1],a[2],8,...image.slice(addr,addr+8));
+ },async receive(){assert.ok(queue.length);return Uint8Array.from(queue.splice(0,3));}};
+}
+test('BF-A5: seleção explícita ativa leitura experimental, sem ativar modelos desconhecidos',()=>{
+ assert.equal(canRead031({readable:true},BF_A5),true);
+ assert.equal(canRead031({readable:true},'auto'),false);
+ assert.equal(canRead031({readable:false},BF_A5),false);
+});
+test('BF-888: 124 blocos, fragmentação, assinatura e saída, sem escrita',async()=>{
+ const t=fake888();let id;const backup=await read888(t,()=>{},x=>id=x);
+ assert.equal(t.blocks,124);assert.equal(id.exact,false);assert.deepEqual(backup.image,t.image);
+ assert.deepEqual(t.sent.at(-1),[0x45]);assert.ok(t.sent.every(a=>a[0]!==0x57));
+ const d=decode888(backup);assert.equal(d.rows.length,1);assert.equal(d.rows[0].Location,'1');assert.equal(d.rows[0].Frequency,'433.5');assert.equal(d.rows[0].Duplex,'off');assert.equal(d.rows[0].Mode,'NFM');assert.equal(d.rows[0].rToneFreq,'100');assert.deepEqual(validateProfile(d,BF_A5),[]);
+});
+test('BF-888: assinatura inválida impede pedidos de leitura',async()=>{
+ const t=fake888('UNKNOWN!');await assert.rejects(read888(t),/Assinatura incompatível/);assert.equal(t.blocks,0);assert.deepEqual(t.sent.at(-1),[0x45]);
+});
+test('BF-888: cabeçalho inválido interrompe e sai sem continuar',async()=>{
+ const t=fake888('P3107ABC',true);await assert.rejects(read888(t),/Resposta inválida/);assert.equal(t.blocks,1);assert.deepEqual(t.sent.at(-1),[0x45]);
+});
+test('BF-888: imagem truncada ou fora de banda é recusada',()=>{
+ assert.throws(()=>decode888({image:new Uint8Array(990)}));const t=fake888();t.image.set([0,0,0x55,0x14],16);assert.throws(()=>decode888(t),/fora da banda/);
+});
