@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters} from './radio-v021.mjs';
+import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters,BF_A5,validateProfile,a5Candidates,a5RxList} from './radio-v022.mjs';
 test('CSV com aspas, acentos e múltiplas linhas preserva conteúdo',()=>{
  const d=parseCSV('\uFEFFLocation,Name,Frequency,Comment\r\n0,"Chamusca, A",145.50000,"Olá ""rádio""\nLinha 2"\r\n');
  assert.equal(d.rows[0].Comment,'Olá "rádio"\nLinha 2');assert.deepEqual(parseCSV(csv(d)),d);
@@ -32,4 +32,24 @@ test('Seleção automática do transporte exclusivamente USB e fallback',()=>{
  assert.equal(usbRoute({usb:{}}),'direct');assert.equal(usbRoute({serial:{}}),'driver');
  assert.equal(usbRoute({serial:{},usb:{}}),'driver');assert.equal(usbRoute({serial:{},usb:{}},true),'direct');
  assert.equal(usbRoute({}),null);assert.ok(usbFilters().every(x=>Number.isInteger(x.usbVendorId)&&!x.bluetoothServiceClassId));
+});
+
+test('BF-A5: 1–16, UHF analógica, limites RX e TX',()=>{
+ const d=emptyDoc();let r=addRow(d,BF_A5);d.rows.push(r);
+ assert.equal(r.Location,'1');assert.equal(r.Frequency,'433.50000');assert.deepEqual(validateProfile(d,BF_A5),[]);
+ for(let i=2;i<=16;i++)d.rows.push(addRow(d,BF_A5));assert.throws(()=>addRow(d,BF_A5));assert.deepEqual(validateProfile(d,BF_A5),[]);
+ for(let changes of [{Location:'0'},{Frequency:'145.5'},{Frequency:'470.000001'},{Mode:'DMR'},{Duplex:'+',Offset:'40'},{Duplex:'split',Offset:'145.5'},{Location:'2'}]){
+  const t=structuredClone(d);Object.assign(t.rows[0],changes);assert.ok(validateProfile(t,BF_A5).length,JSON.stringify(changes));
+ }
+ const t=structuredClone(d);t.rows.push({...r,Location:'17'});assert.ok(validateProfile(t,BF_A5).length);
+});
+test('BF-A5: cópia UHF limitada, TX desligado, original intacto',()=>{
+ const d=emptyDoc();d.rows=Array.from({length:18},(_,i)=>({Location:String(i),Frequency:'433.5',Mode:'FM',Duplex:'+',Offset:'5'}));
+ d.rows.push({Location:'18',Frequency:'145.5',Mode:'FM'},{Location:'19',Frequency:'434.45',Mode:'DMR'});
+ const original=structuredClone(d);assert.equal(a5Candidates(d).length,18);
+ const result=a5RxList(d);assert.equal(result.rows.length,16);assert.equal(result.rows[0].Location,'1');assert.equal(result.rows[15].Location,'16');assert.ok(result.rows.every(r=>r.Duplex==='off'&&r.Offset==='0'));assert.deepEqual(validateProfile(result,BF_A5),[]);assert.deepEqual(d,original);
+});
+test('BF-A5: descritor não confirma modelo nem abre driver',()=>{
+ const x=describeUsb({manufacturerName:'Baofeng',productName:'BF-A5'});assert.equal(x.hint.model,'BF-A5');assert.equal(x.hint.exact,false);
+ const y=describeUsb({manufacturerName:'Baofeng',productName:'BF-A58'});assert.equal(y.hint,null);
 });
