@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters,BF_A5,validateProfile,a5Candidates,a5RxList,inspectUsb} from './radio-v024.mjs';
+import {parseCSV,csv,validate,cloneRead,decode,diff,emptyDoc,addRow,ByteQueue,describeUsb,usbRoute,usbFilters,BF_A5,validateProfile,a5Candidates,a5RxList,inspectUsb,selectCable,canReadSelected} from './radio-v030.mjs';
 test('CSV com aspas, acentos e múltiplas linhas preserva conteúdo',()=>{
  const d=parseCSV('\uFEFFLocation,Name,Frequency,Comment\r\n0,"Chamusca, A",145.50000,"Olá ""rádio""\nLinha 2"\r\n');
  assert.equal(d.rows[0].Comment,'Olá "rádio"\nLinha 2');assert.deepEqual(parseCSV(csv(d)),d);
@@ -64,4 +64,16 @@ test('Diagnóstico sem filtros apenas lê descritor e nunca abre USB',async()=>{
  const api={usb:{async requestDevice(options){if(!Array.isArray(options.filters))throw new TypeError("Required member filters is undefined");assert.deepEqual(options,{filters:[]});return device;}}};
  const result=await inspectUsb(api);assert.equal(result.vid,0x1234);assert.match(result.summary,/1234:5678/);assert.equal(result.hint,null);
  await assert.rejects(inspectUsb({}));
+});
+
+test('Seleção de cabo Android não abre nem envia comandos, só UV-5R explicitamente selecionado pode ler',async()=>{
+ const device={vendorId:0x0403,productId:0x6001,open(){throw Error('não abrir');},transferOut(){throw Error('não enviar');}};
+ const api={userAgent:'Android',usb:{async requestDevice(options){assert.deepEqual(options,{filters:[]});return device;}},serial:{requestPort(){throw Error('não usar serial');}}};
+ const cable=await selectCable(api);assert.equal(cable.route,'direct');assert.equal(cable.description.bridge,'FTDI');assert.equal(canReadSelected(cable,'auto'),false);assert.equal(canReadSelected(cable,BF_A5),false);assert.equal(canReadSelected(cable,'0'),true);
+});
+test('Cabo desconhecido ou CH340 sem driver direto fica identificado mas não permite leitura',async()=>{
+ for(const id of [0x1234,0x1a86]){
+  const api={usb:{async requestDevice(){return {vendorId:id,productId:1,open(){throw Error('não abrir');}}}}};
+  const cable=await selectCable(api);assert.equal(cable.description.vid,id);assert.equal(canReadSelected(cable,'0'),false);
+ }
 });
