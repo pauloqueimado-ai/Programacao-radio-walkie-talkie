@@ -1,6 +1,6 @@
 # Programação Rádios USB
 
-Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.1 experimental.
+Webapp independente em português de Portugal, adaptada a telemóvel e computador. Sem APK, sem servidor de dados e sem dependências externas. Versão 0.2.2 experimental.
 
 ## Publicação GitHub Pages
 
@@ -26,6 +26,7 @@ O editor e o diagnóstico são independentes de ligação à internet depois de 
 | Perfil | Editor CSV | USB físico |
 | --- | --- | --- |
 | UV-5R legado | Sim | Leitura experimental, não testada em rádio real |
+| BF-A5 | Sim: posições 1–16, 400–470 MHz, FM/NFM; extração RX sem alterar origem | Identificação USB do cabo; protocolo do rádio pendente |
 | UV-50, UV-82, UV-5RH, UV-17, UV-25, BF-F8HP, BF-888S e outros | Sim, estrutura comum | Driver específico pendente |
 | FTDI / CP210x / CDC | — | Driver WebUSB experimental, não validado em cabo real |
 | CH34x / PL2303 | — | Identificação USB; USB direto pendente, driver do sistema no computador experimental |
@@ -43,3 +44,7 @@ Executar `node --test tests.mjs` em Node 24 ou superior. Para abrir a interface 
 - Referência de protocolo UV-5R: https://github.com/kk7ds/chirp/blob/master/chirp/drivers/uv5r.py
 
 Implementação própria, sem incorporar o código Python do CHIRP. A ligação USB e o protocolo não foram validados em hardware.
+
+## BF-A5 (v0.2.2)
+
+Perfil selecionável e guardado localmente; especificações de referência: https://www.baofengradio.co/product/BF-A5.html (16 canais, 400–470 MHz, FM analógica). A numeração 1–16 destina-se ao editor; o formato binário e a correspondência real das memórias não foram confirmados. O modelo não é considerado identificado por um descritor USB. A lista CSV compatível estruturalmente não garante importação pelo software do fabricante nem pelo CHIRP. O botão de extração copia até 16 canais FM/NFM na ordem de origem, renumera e desativa TX; o utilizador confirma exclusões e a origem permanece intacta. A exportação BF-A5 bloqueia listas fora do perfil. Nenhum comando de clonagem BF-A5 é enviado.
