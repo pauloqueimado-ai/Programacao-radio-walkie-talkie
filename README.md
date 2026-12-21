@@ -68,3 +68,22 @@ Referências: https://chirpmyradio.com/projects/chirp/wiki/Beginners_Guide e htt
 ## BF-A5: teste de leitura pelo protocolo BF-888 (v0.3.1)
 
 A pedido do utilizador, o perfil BF-A5 oferece uma tentativa de leitura explícita baseada no protocolo BF-888/H777, uma hipótese de compatibilidade. Referência técnica: https://github.com/kk7ds/chirp/blob/master/chirp/drivers/h777.py . Implementação independente do protocolo, sem incorporar código Python. A negociação exige assinatura P3107 e ACKs válidos; apenas são enviados pedidos de leitura de 8 bytes, ACKs e saída do modo de programação. São capturados 992 bytes de memória do protocolo, além de 8 bytes de identificação no BIN. O mapa de 16 canais é interpretado experimentalmente; se a interpretação falhar, o BIN completo continua disponível. Não é uma confirmação do modelo comercial, nem uma garantia de compatibilidade ou restauro. Nenhuma escrita de memória é implementada. O suporte USB do cabo não mudou nesta versão. Sem ensaio físico.
+
+## v0.4.0 — diagnóstico do cabo e escrita experimental BF-888/H777
+
+- Seletores explícitos WebUSB (todos os dispositivos ou filtros de conversores), Web Serial USB e diagnóstico de permissões já concedidas. Uma lista de permissões vazia não comprova ausência de hardware. Uma janela de seleção vazia não pode ser contornada pela página.
+- Configuração do conversor a 9600 8N1 sem comandos do rádio, com o conector de dois pinos desligado, mediante confirmação. FTDI, CP210x e CDC mantidos; CH340/CH341 (1a86:7523/5523) e PL2303 (067b:2303) acrescentados experimentalmente. Outros PID/variantes não validados.
+- BF-A5 e BF-888 têm perfis separados com limite conservador 400–470 MHz. A assinatura P3107 identifica a família; não identifica a variante comercial.
+- Escrita experimental: captura completa (992 bytes + 8 de identificação), download BIN, confirmação independente do perfil e da leitura através do CHIRP/CPS, confirmação explícita, comparação byte a byte da memória e identificação atuais no mesmo modo de programação, atualização apenas dos blocos de canais existentes e releitura integral. Em erro, não repete nem afirma sucesso, e exige nova leitura. Os nomes são locais, as memórias vazias e os tons ativos ainda não são suportados na escrita; canais ausentes e restantes configurações mantidos. A resolução é 10 Hz; valores não representáveis têm aviso e truncagem inferior até 9 Hz. A exportação CSV mantém a frequência original.
+- A confirmação da aplicação não constitui autorização de emissão. O PMR446 exige equipamento conforme; a aplicação não certifica o BF-A5.
+- O CPS oficial BF-888S de 01-03-2024 foi descarregado e inspecionado estaticamente: a extensão ZIP contém um arquivo RAR com instalador Windows PE32 Inno Setup BF_V1_FH v1.0.8. Não foi instalado/executado, nem capturado tráfego físico. Não foi encontrado BF-A5 listado na página oficial de downloads. Não se incorporou código/protocolo proprietário do fabricante.
+- Testes: USB simulado, fragmentação, ACKs, validação, plano restrito, escrita e verificação simuladas. Nenhum ensaio em rádio real.
+
+Referências públicas da interface/protocolos:
+https://www.baofengradio.com/pages/download
+https://www.baofengradio.co/product/BF-A5.html
+https://github.com/kk7ds/chirp/blob/master/chirp/drivers/h777.py
+https://github.com/mik3y/usb-serial-for-android/blob/master/usbSerialForAndroid/src/main/java/com/hoho/android/usbserial/driver/Ch34xSerialDriver.java
+https://github.com/mik3y/usb-serial-for-android/blob/master/usbSerialForAndroid/src/main/java/com/hoho/android/usbserial/driver/ProlificSerialDriver.java
+https://developer.chrome.com/docs/capabilities/serial
+https://developer.android.com/develop/connectivity/usb/host
