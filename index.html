@@ -1,33 +1,32 @@
 <!doctype html>
 <html lang="pt-PT">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#122b38"><title>Programação Rádios USB</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style-v021.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#122b38"><title>Programação Rádios USB</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style-v030.css"></head>
 <body>
 <header><div class="brand"><div class="logo">▥</div><div><h1>Programação Rádios USB</h1><p>Baofeng VHF / UHF</p></div></div><div id="connected" class="connection"><span></span> Desligado</div></header>
 <main>
-<section class="hero"><div><h2>As tuas memórias, onde precisares.</h2><p>Importa canais CHIRP e liga o rádio por USB.</p></div><div class="tag">WEB · v0.2.4</div></section>
+<section class="panel workflow">
+<div class="sectionhead"><div><h2>Programar rádio</h2><p class="hint">Seleciona o cabo e o modelo. Lê antes de escrever.</p></div><span class="version">v0.3.0</span></div>
+<div class="workflow-grid">
+<div class="step"><h3>1. Cabo USB</h3><span id="api" class="pill">A verificar</span><div class="actions"><button id="connect" class="primary">Selecionar cabo USB</button><button id="disconnect" disabled>Libertar</button></div><p id="cablestatus" class="hint" role="status">Liga o cabo USB de programação através de OTG.</p></div>
+<div class="step"><h3>2. Rádio</h3><label for="family">Modelo Baofeng</label><select id="family"></select><p class="hint" id="driver"></p><div class="identity" aria-live="polite"><strong id="radioIdentity">Por identificar</strong><small id="identityDetail">A identidade do rádio é independente do cabo.</small></div></div>
+<div class="step"><h3>3. Memória do rádio</h3><div class="actions"><button id="read" class="primary" disabled>Ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><button id="write" class="wide" disabled>Escrever no rádio</button><p id="readReason" class="hint" role="status"></p><progress id="progress" max="96" value="0" hidden></progress><small>Escrita física não implementada. A captura UV-5R é parcial.</small></div>
+</div>
+<details class="advanced"><summary>Ajuda e ligação alternativa</summary><button id="alternate" class="wide" hidden>Tentar outra ligação USB</button><p id="usbReport" class="hint" role="status">O seletor principal encontra os dispositivos USB expostos pelo navegador. Seleciona apenas o cabo de programação.</p><p class="hint">Android: usa OTG e abre em Chrome. Fecha outras aplicações que possam estar a utilizar o cabo. Se a ligação não for reconhecida, prepara o CSV e utiliza uma aplicação de programação compatível, como PocketCHIRP, com o seu motor instalado. Não existe integração direta com o motor PocketCHIRP nesta webapp.</p></details>
+</section>
 <div class="layout">
 <aside>
-<section class="panel"><div class="sectionhead"><h2>Ligação USB</h2><span id="api" class="pill">A verificar</span></div>
-<div class="actions"><button id="connect" class="primary">Ligar / detetar USB</button><button id="disconnect" disabled>Desligar</button></div>
-<button id="alternate" class="wide" hidden>Tentar outra ligação USB</button>
-<button id="usbDiagnostic" class="wide">Diagnóstico USB (todos os dispositivos)</button><p id="usbReport" class="hint" role="status">Identifica apenas o cabo. Não abre a ligação nem altera o rádio.</p><p id="cablestatus" class="hint" role="status">Liga o cabo USB de programação ao telemóvel ou computador.</p>
-<div class="identity" aria-live="polite"><span>Identificação do rádio</span><strong id="radioIdentity">Por identificar</strong><small id="identityDetail">O cabo USB pode não revelar a marca e o modelo do rádio.</small></div>
-<label for="family">Perfil (apenas se necessário)</label><select id="family"></select><p class="hint" id="driver"></p>
-<div class="actions"><button id="read" disabled>Identificar / ler rádio</button><button id="backup" disabled>Guardar captura BIN</button></div><progress id="progress" max="96" value="0" hidden></progress>
-<div class="notice" id="radioNotice">Identificação automática limitada ao protocolo UV-5R legado; o modelo exato pode exigir confirmação. BF-A5: apenas gestão CSV até validação do protocolo. A captura BIN UV-5R é parcial. A escrita física está bloqueada até validação real do protocolo.</div>
-</section>
-<section class="panel"><h2>Projeto local</h2><label for="zone">Ficheiro / zona</label><select id="zone"></select><div class="actions"><button id="newdoc">Nova lista</button><button id="import" class="primary">Importar CSV / ZIP</button><input id="files" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div><button id="extractA5" class="wide" hidden>Criar lista BF-A5 (RX)</button><button id="export" class="wide">Descarregar CSV</button><p class="hint">Os dados ficam no navegador. Nenhuma lista é enviada ao servidor.</p></section>
+<section class="panel"><h2>Ficheiros de canais</h2><label for="zone">Lista / zona</label><select id="zone"></select><div class="actions"><button id="newdoc">Nova lista</button><button id="import" class="primary">Importar CSV / ZIP</button><input id="files" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden></div><button id="extractA5" class="wide" hidden>Criar lista BF-A5 (RX)</button><button id="export" class="wide">Descarregar CSV</button><p class="hint">O CSV é compatível estruturalmente com CHIRP; a importação pelo software do rádio deve ser verificada. Dados locais no navegador.</p></section>
 </aside>
 <section class="panel tablepanel"><div class="sectionhead"><div><h2>Memórias</h2><p id="count" class="hint">0 canais</p></div><button id="add" class="primary">+ Novo canal</button></div>
 <div class="stats"><div><span>Total</span><strong id="total">0</strong></div><div><span>RX exclusivo</span><strong id="rx">0</strong></div><div><span>TX configurado*</span><strong id="tx">0</strong></div></div>
-<div class="toolbar"><input id="search" type="search" placeholder="Pesquisar nome, canal ou frequência" aria-label="Pesquisar canais"><button id="validate">Validar</button><button id="compare">Comparar com leitura</button></div>
+<div class="toolbar"><input id="search" type="search" placeholder="Pesquisar nome, canal ou frequência" aria-label="Pesquisar canais"><button id="validate">Validar</button><button id="compare">Comparar com última leitura</button></div>
 <div id="validation" role="status" hidden></div><div class="tablewrap"><table><thead><tr><th>Ch.</th><th>Nome</th><th>MHz</th><th>Duplex</th><th>Modo</th><th></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty"><div class="emptyicon">⇄</div><h3>Importa uma lista de canais</h3><p>Utiliza um CSV do CHIRP ou o pacote ZIP das nossas zonas de Portugal.</p><button id="demo">Carregar exemplo RX</button></div></div>
 <small>* TX configurado no ficheiro não significa que a emissão esteja autorizada.</small>
 </section>
 </div>
-<section class="panel logpanel"><div class="sectionhead"><h2>Diagnóstico</h2><button id="clearlog">Limpar</button></div><pre id="log" aria-live="polite">Pronto. Nenhum rádio foi programado.</pre></section>
+<details class="panel logpanel"><summary>Registo de diagnóstico</summary><div class="actions"><button id="clearlog">Limpar</button></div><pre id="log" aria-live="polite">Pronto. Nenhum rádio foi programado.</pre></details>
 </main>
 <footer>Programação Rádios USB · aplicação independente · compatibilidade CSV CHIRP</footer>
 <dialog id="editdialog"><form id="editform" method="dialog"><div class="sectionhead"><h2 id="editTitle">Editar memória</h2><button id="closeEdit" type="button" aria-label="Fechar">×</button></div><div id="fields" class="fields"></div><p id="editError" role="alert" style="color:#b42318;white-space:pre-line"></p><div class="actions"><button type="button" id="remove" class="danger">Eliminar canal</button><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Guardar</button></div></form></dialog>
-<script type="module" src="app-v024.mjs"></script>
+<script type="module" src="app-v030.mjs"></script>
 </body></html>
