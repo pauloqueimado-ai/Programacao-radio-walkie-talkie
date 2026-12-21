@@ -114,3 +114,82 @@ test('BF-888: cabeçalho inválido interrompe e sai sem continuar',async()=>{
 test('BF-888: imagem truncada ou fora de banda é recusada',()=>{
  assert.throws(()=>decode888({image:new Uint8Array(990)}));const t=fake888();t.image.set([0,0,0x55,0x14],16);assert.throws(()=>decode888(t),/fora da banda/);
 });
+
+import {UsbTransport040,cableSupport as support040,selectCable as select040,authorisedCables,plan888,apply888,BF888,canReadSelected as canRead040} from './radio-v040.mjs';
+function usbFake(vid,pid,{hxn=false,fail=false}={}){
+ const calls=[],alternate={alternateSetting:0,endpoints:[{type:'bulk',direction:'in',endpointNumber:3,packetSize:64},{type:'bulk',direction:'out',endpointNumber:2,packetSize:64}]};
+ const config={configurationValue:1,interfaces:[{interfaceNumber:0,alternate,alternates:[alternate]}]};
+ return {vendorId:vid,productId:pid,configuration:config,configurations:[config],calls,opened:false,
+ async open(){this.opened=true;calls.push('open');},async close(){this.opened=false;calls.push('close');},async claimInterface(i){calls.push(['claim',i]);if(fail)throw Error('busy');},
+ async controlTransferOut(p,data){calls.push(['out',p.request,p.value,p.index,data?[...data]:null]);return {status:'ok'};},
+ async controlTransferIn(p,len){calls.push(['in',p.request,p.value,p.index,len]);const a=new Uint8Array(len);if(p.request===6){a[2]=hxn?0:0x10;a[3]=hxn?2:1;a[7]=64;a[12]=0;a[13]=hxn?4:3;}return {status:'ok',data:new DataView(a.buffer)};},
+ async transferOut(){throw Error('Nunca enviar dados ao rádio no teste de cabo');}};
+}
+test('0.4: CH340/PL2303 conhecidos reconhecidos; não abre durante seleção',async()=>{
+ for(const [vid,pid] of [[0x1a86,0x7523],[0x067b,0x2303]]){
+  const d=usbFake(vid,pid);const api={usb:{requestDevice:async opts=>{assert.deepEqual(opts,{filters:[]});return d;}},userAgent:'Android'};
+  const c=await select040(api);assert.equal(c.readable,true);assert.equal(d.calls.length,0);assert.equal(canRead040(c,BF888),true);
+ }
+ assert.equal(support040('direct',{vendorId:0x1a86,productId:0x9999}).readable,false);
+});
+test('0.4: CH340 configura 9600 8N1 sem tráfego de rádio',async()=>{
+ const d=usbFake(0x1a86,0x7523),t=new UsbTransport040(d);await t.open();
+ assert.ok(d.calls.some(x=>Array.isArray(x)&&x[0]==='out'&&x[1]===0x9a&&x[2]===0x1312&&x[3]===0xb282));
+ assert.ok(d.calls.some(x=>Array.isArray(x)&&x[0]==='out'&&x[2]===0x0f2c&&x[3]===0x0c));await t.close();assert.equal(d.opened,false);
+});
+test('0.4: PL2303 clássico e HXN negociam parâmetros apropriados',async()=>{
+ for(const hxn of [false,true]){
+  const d=usbFake(0x067b,0x2303,{hxn}),t=new UsbTransport040(d);await t.open();
+  assert.ok(d.calls.some(x=>Array.isArray(x)&&x[0]==='out'&&x[1]===0x20&&JSON.stringify(x[4])==='[128,37,0,0,0,0,8]'));
+  assert.ok(d.calls.some(x=>Array.isArray(x)&&x[0]==='out'&&x[1]===(hxn?0x80:1)));
+  assert.equal(d.calls.some(x=>Array.isArray(x)&&x[0]==='in'&&x[2]===0x8484),!hxn);await t.close();
+ }
+});
+test('0.4: falha a reclamar interface liberta USB',async()=>{
+ const d=usbFake(0x1a86,0x7523,{fail:true});await assert.rejects(new UsbTransport040(d).open(),/busy/);assert.equal(d.opened,false);
+});
+test('0.4: diagnóstico só inspeciona permissões existentes; sem sondagem',async()=>{
+ const d=usbFake(0x1a86,0x7523);let r=await authorisedCables({usb:{getDevices:async()=>[d]}});assert.match(r.usb[0],/1a86:7523/);assert.equal(d.calls.length,0);
+});
+function writable888(original,{different=false,badVerify=false,badAck=false,otherId=false}={}){
+ const image=original.slice(),q=[],sent=[];
+ let phase=0,writes=0;
+ if(different)image[0]^=1;
+ return {image,sent,get writes(){return writes;},async send(data){
+  const a=[...data];sent.push(a);
+  if(phase===0){assert.deepEqual(a,[2]);phase++;return;}
+  if(phase===1){assert.equal(new TextDecoder().decode(data),'PROGRAM');q.push(6);phase++;return;}
+  if(phase===2){assert.deepEqual(a,[2]);q.push(...new TextEncoder().encode(otherId?'P3107XYZ':'P3107ABC'));phase++;return;}
+  if(a.length===1){if(a[0]===6)q.push(6);else assert.equal(a[0],0x45);return;}
+  const block=a[1]*256+a[2];assert.equal(a[3],8);
+  if(a[0]===0x52){let chunk=image.slice(block,block+8);if(badVerify&&writes&&block===16)chunk[0]^=1;q.push(0x57,a[1],a[2],8,...chunk);}
+  else{assert.equal(a[0],0x57);assert.ok(block>=16&&block<272);image.set(a.slice(4),block);writes++;q.push(badAck?0:6);}
+ },async receive(){assert.ok(q.length);return Uint8Array.from(q.splice(0,5));}};
+}
+function originalAndDoc(){
+ const orig=fake888().image;
+ const backup={identity:new TextEncoder().encode('P3107ABC'),image:orig};
+ const doc=decode888(backup);doc.rows[0].Tone='';doc.rows[0].Frequency='433.525';doc.rows[0].Name='PQ01';return {backup,doc};
+}
+test('0.4: plano preserva firmware, restantes canais e bits desconhecidos',()=>{
+ const {backup,doc}=originalAndDoc(),original=backup.image.slice();const p=plan888(backup,doc);
+ assert.deepEqual(backup.image,original);assert.ok(p.blocks.length>0&&p.blocks.every(a=>a===16||a===24));
+ assert.deepEqual(p.image.slice(32),original.slice(32));assert.equal(decode888({image:p.image}).rows[0].Frequency,'433.525');assert.equal(decode888({image:p.image}).rows[0].Duplex,'off');
+});
+test('0.4: frequência não representável gera aviso; escrita com tom/memória vazia recusada',()=>{
+ const {backup,doc}=originalAndDoc();doc.rows[0].Frequency='446.006255';assert.match(plan888(backup,doc).notes[0],/10 Hz/);
+ doc.rows[0].Tone='Tone';assert.throws(()=>plan888(backup,doc),/CTCSS/);doc.rows[0].Tone='';doc.rows[0].Location='2';assert.throws(()=>plan888(backup,doc),/vazia/);
+});
+test('0.4: escrita simulada confirma imagem íntegra antes/depois',async()=>{
+ const {backup,doc}=originalAndDoc(),t=writable888(backup.image);const p=plan888(backup,doc);
+ const result=await apply888(t,backup,doc,{confirmed:true});assert.equal(result.written,p.blocks.length);assert.equal(result.verified,true);assert.deepEqual(t.image,p.image);assert.deepEqual(t.sent.at(-1),[0x45]);
+});
+test('0.4: sem confirmação, identificação ou imagem mudou, zero escritas',async()=>{
+ const {backup,doc}=originalAndDoc();
+ let t=writable888(backup.image);await assert.rejects(apply888(t,backup,doc),/Confirmação/);assert.equal(t.sent.length,0);
+ for(const opts of [{different:true},{otherId:true}]){t=writable888(backup.image,opts);await assert.rejects(apply888(t,backup,doc,{confirmed:true}),/Nada escrito/);assert.equal(t.writes,0);}
+});
+test('0.4: verificação divergente e ACK errado não declaram sucesso',async()=>{
+ const {backup,doc}=originalAndDoc();
+ for(const opts of [{badVerify:true},{badAck:true}]){const t=writable888(backup.image,opts);await assert.rejects(apply888(t,backup,doc,{confirmed:true}),/estado possivelmente parcial/);}
+});
